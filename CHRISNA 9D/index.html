@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gabin Tape Store</title>
+
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header>
+<h2>🍪 Gabin Tape Store</h2>
+<div id="nav"></div>
+</header>
+
+<div class="container">
+
+<!-- LOGIN -->
+<div id="loginPage" class="card">
+<h3>Login</h3>
+<input id="loginUser" placeholder="Username">
+<input id="loginPass" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<p><a href="#" onclick="show('registerPage')">Belum punya akun?</a></p>
+</div>
+
+<!-- REGISTER -->
+<div id="registerPage" class="card hidden">
+<h3>Register</h3>
+<input id="regUser" placeholder="Username">
+<input id="regPass" type="password">
+<input id="regEmail" placeholder="Email">
+<input id="regPhone" placeholder="No HP">
+<input id="regAlamat" placeholder="Alamat">
+<button onclick="register()">Register</button>
+</div>
+
+<!-- HOME -->
+<div id="homePage" class="hidden">
+<h3>🔥 Produk</h3>
+<div class="grid" id="productList"></div>
+</div>
+
+<!-- CART -->
+<div id="cartPage" class="hidden">
+<h3>🛒 Keranjang</h3>
+<div id="cartItems"></div>
+<h4>Total: Rp <span id="total"></span></h4>
+<button onclick="checkout()">Checkout</button>
+</div>
+
+<!-- CHECKOUT -->
+<div id="checkoutPage" class="card hidden">
+<h3>Data Pembeli</h3>
+
+<input id="coNama" placeholder="Nama">
+<input id="coEmail" placeholder="Email">
+<input id="coPhone" placeholder="No HP">
+<input id="coAlamat" placeholder="Alamat">
+
+<h4>Metode Pembayaran</h4>
+<select id="paymentMethod">
+  <option value="qris">QRIS</option>
+  <option value="transfer">Transfer Bank</option>
+  <option value="cod">COD</option>
+  <option value="ewallet">E-Wallet</option>
+</select>
+
+<div id="paymentInfo"></div>
+
+<button onclick="pay()">Bayar Sekarang</button>
+</div>
+
+</div>
+
+<script>
+// DATA PRODUK
+let products = [
+{
+name:"Gabin Original",
+price:60000,
+img:"p.jpg",
+desc:"Rasa original tradisional",
+badge:"BEST",
+rating:"⭐⭐⭐⭐⭐"
+},
+{
+name:"Gabin Keju",
+price:78000,
+img:"k.jpg",
+desc:"Keju lumer premium",
+badge:"NEW",
+rating:"⭐⭐⭐⭐"
+},
+{
+name:"Gabin Coklat",
+price:7000,
+img:"o.jpg",
+desc:"Coklat manis lembut",
+badge:"",
+rating:"⭐⭐⭐⭐"
+}
+];
+
+let cart = [];
+
+// NAV
+function updateNav(){
+  document.getElementById("nav").innerHTML = `
+  <button onclick="show('homePage')">Home</button>
+  <button onclick="show('cartPage')">Cart (${cart.length})</button>
+  <button onclick="logout()">Logout</button>`;
+}
+
+// REGISTER
+function register(){
+  let data = {
+    user: regUser.value,
+    pass: regPass.value,
+    email: regEmail.value,
+    phone: regPhone.value,
+    alamat: regAlamat.value
+  };
+
+  localStorage.setItem("userData", JSON.stringify(data));
+  alert("Register berhasil!");
+  show("loginPage");
+}
+
+// LOGIN
+function login(){
+  let data = JSON.parse(localStorage.getItem("userData"));
+
+  if(!data){
+    alert("Belum daftar!");
+    return;
+  }
+
+  if(loginUser.value === data.user && loginPass.value === data.pass){
+    localStorage.setItem("login",true);
+    show("homePage");
+    updateNav();
+  } else {
+    alert("Login gagal!");
+  }
+}
+
+// LOGOUT
+function logout(){
+  localStorage.removeItem("login");
+  location.reload();
+}
+
+// NAV
+function show(id){
+  document.querySelectorAll(".container > div")
+  .forEach(d=>d.classList.add("hidden"));
+
+  document.getElementById(id).classList.remove("hidden");
+
+  if(id==="homePage") renderProducts();
+  if(id==="cartPage") renderCart();
+}
+
+// PRODUK
+function renderProducts(){
+  productList.innerHTML="";
+  products.forEach((p,i)=>{
+    productList.innerHTML+=`
+    <div class="card product">
+      ${p.badge ? `<div class="badge">${p.badge}</div>` : ""}
+      <img src="${p.img}">
+      <h4>${p.name}</h4>
+      <div class="price">Rp ${p.price}</div>
+      <div class="rating">${p.rating}</div>
+      <div class="desc">${p.desc}</div>
+      <button onclick="addCart(${i})">+ Keranjang</button>
+    </div>`;
+  });
+}
+
+// CART
+function addCart(i){
+  cart.push(products[i]);
+  updateNav();
+}
+
+// RENDER CART
+function renderCart(){
+  cartItems.innerHTML="";
+  let totalHarga=0;
+
+  cart.forEach(c=>{
+    totalHarga += c.price;
+    cartItems.innerHTML+=`<div class="card">${c.name}</div>`;
+  });
+
+  document.getElementById("total").innerText = totalHarga;
+}
+
+// CHECKOUT
+function checkout(){
+  let data = JSON.parse(localStorage.getItem("userData"));
+
+  coNama.value = data.user;
+  coEmail.value = data.email;
+  coPhone.value = data.phone;
+  coAlamat.value = data.alamat;
+
+  show("checkoutPage");
+}
+
+// PAYMENT INFO
+document.addEventListener("change",function(e){
+  if(e.target.id==="paymentMethod"){
+    let val = e.target.value;
+    let info = "";
+
+    if(val==="qris") info="Scan QRIS untuk pembayaran cepat";
+    if(val==="transfer") info="Transfer ke rekening toko";
+    if(val==="cod") info="Bayar di tempat";
+    if(val==="ewallet") info="Dana / OVO / Gopay";
+
+    document.getElementById("paymentInfo").innerText = info;
+  }
+});
+
+// PAYMENT
+function pay(){
+  alert("Pesanan berhasil!");
+  cart=[];
+  location.reload();
+}
+
+// INIT
+if(localStorage.getItem("login")){
+  show("homePage");
+  updateNav();
+}else{
+  show("loginPage");
+}
+</script>
+
+</body>
+</html>
